@@ -1,0 +1,95 @@
+/* Форма заказа кофейням */
+#screen-cafes .order-layout {
+  display: grid;
+  grid-template-columns: .8fr 1.2fr;
+  gap: 22px;
+  align-items: start;
+  padding-top: 28px;
+}
+#screen-cafes .order-intro p:last-child { color: var(--gray); font-size: 15px; }
+#screen-cafes .order-intro h2 {
+  font-family: 'Unbounded', 'Manrope', sans-serif;
+  font-weight: 800;
+  font-size: clamp(28px, 4vw, 40px);
+  letter-spacing: -.03em;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+#screen-cafes .order-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 18px 16px 16px;
+  box-shadow: 0 14px 34px rgba(110, 80, 30, .1);
+}
+#screen-cafes .cafe-receipt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#screen-cafes .cafe-receipt-head h3 {
+  font-family: 'Prata', serif;
+  font-size: 26px;
+  font-weight: 400;
+  width: 100%;
+}
+#screen-cafes .cafe-receipt-head a { color: var(--green); font-weight: 800; font-size: 14px; text-decoration: none; }
+#screen-cafes #cafe-order-empty { color: var(--gray); font-size: 14.5px; margin-bottom: 12px; }
+#screen-cafes .order-totals {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+#screen-cafes .order-totals div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+#screen-cafes .order-totals .total strong {
+  font-family: 'Unbounded', 'Manrope', sans-serif;
+  font-size: 22px;
+  color: var(--green);
+}
+#screen-cafes .savings { color: var(--green-dark); font-size: 13px; font-weight: 800; }
+#screen-cafes .delivery-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: #F7F1E6;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 14px;
+  font-size: 13.5px;
+  color: var(--gray);
+}
+#screen-cafes .delivery-note svg { width: 28px; height: 28px; flex: 0 0 28px; fill: none; stroke: var(--green); stroke-width: 1.6; }
+#screen-cafes .delivery-note strong { display: block; color: var(--ink); }
+#screen-cafes .cafe-customer-fields { display: grid; gap: 10px; margin-bottom: 14px; }
+#screen-cafes .cafe-customer-fields label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #4A463C;
+}
+#screen-cafes .cafe-customer-fields label span { font-weight: 700; color: var(--gray); }
+#screen-cafes .cafe-customer-fields input {
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 15px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  outline: none;
+  width: 100%;
+  background: #fff;
+}
+#screen-cafes .cafe-customer-fields input:focus { border-color: var(--green); }
+#screen-cafes .order-submit { width: 100%; justify-content: center; }
+#screen-cafes .form-note { margin-top: 10px; color: var(--gray); font-size: 13px; text-align: center; }
+
+@media (max-width: 800px) {
+  #screen-cafes .order-layout { grid-template-columns: 1fr; }
+}

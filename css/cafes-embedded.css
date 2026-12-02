@@ -1,0 +1,335 @@
+/* Кофейня — тот же крем, красный акцент и карточки, что на главной.
+   Селекторы с #screen-cafes, чтобы не задеть первый экран магазина. */
+#screen-cafes { padding-bottom: 24px; }
+#screen-cafes .wrap { width: min(1100px, 100%); margin: 0 auto; padding-left: 18px; padding-right: 18px; }
+
+#screen-cafes .cafe-location {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 18px;
+  padding-bottom: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+#screen-cafes .cafe-location a { color: var(--green); text-decoration: none; }
+#screen-cafes .cafe-location span {
+  color: var(--gray);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+#screen-cafes .hero {
+  position: relative;
+  min-height: 0;
+  height: auto;
+  display: grid;
+  grid-template-columns: 1.05fr .95fr;
+  gap: 28px;
+  align-items: center;
+  overflow: visible;
+  padding: 18px 18px 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  justify-content: stretch;
+}
+#screen-cafes .hero-copy h1 {
+  font-family: 'Unbounded', 'Manrope', sans-serif;
+  font-weight: 800;
+  font-size: clamp(34px, 5.4vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -.035em;
+  color: var(--ink);
+  text-shadow: none;
+  margin: 0 0 14px;
+}
+#screen-cafes .hero-copy h1 em {
+  font-family: 'Prata', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--green);
+}
+#screen-cafes .hero-lead {
+  color: var(--gray);
+  font-size: 16px;
+  line-height: 1.65;
+  max-width: 460px;
+  margin-bottom: 18px;
+}
+#screen-cafes .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #E0574C 0%, var(--green) 55%, #9E271F 100%);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 22px rgba(158, 39, 31, .32);
+  cursor: pointer;
+}
+#screen-cafes .hero-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+#screen-cafes .hero-notes span {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+#screen-cafes .hero-visual {
+  position: relative;
+  min-height: 380px;
+  border-radius: 28px;
+  background: linear-gradient(165deg, #F6E7CF, #E4CBA6 70%, #C9A27A);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(90, 50, 20, .12);
+}
+#screen-cafes .photo-orbit {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .55);
+  background: radial-gradient(circle, rgba(255,255,255,.45), transparent 68%);
+}
+#screen-cafes .hero-jar {
+  position: relative;
+  z-index: 1;
+  width: min(260px, 68%);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 28px rgba(70, 35, 15, .28));
+  color: transparent;
+  font-size: 0;
+}
+#screen-cafes .visual-caption {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 2;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: #6d5338;
+}
+#screen-cafes .hero-stamp {
+  position: absolute;
+  right: 16px;
+  top: 56px;
+  z-index: 2;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 12px;
+  background: #fff;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  box-shadow: 0 10px 24px rgba(80, 40, 20, .16);
+  transform: rotate(8deg);
+}
+#screen-cafes .price-ticket {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 2;
+  background: #fff;
+  border-radius: 18px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 28px rgba(60, 30, 10, .16);
+}
+#screen-cafes .price-ticket span { display: block; color: var(--gray); font-size: 12px; font-weight: 700; }
+#screen-cafes .price-ticket strong {
+  display: block;
+  margin: 2px 0;
+  font-family: 'Unbounded', 'Manrope', sans-serif;
+  font-size: 26px;
+  letter-spacing: -.03em;
+  color: var(--green);
+}
+#screen-cafes .price-ticket small { font-size: 14px; }
+
+#screen-cafes .promise-strip { margin: 22px 0 8px; }
+#screen-cafes .promise-strip .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  background: linear-gradient(145deg, #3A1A10, #8E2A1E 58%, #C6362B);
+  color: #fff;
+  border-radius: 22px;
+  padding: 16px 18px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+#screen-cafes .section { padding-top: 36px; padding-bottom: 10px; }
+#screen-cafes .section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+#screen-cafes .section-heading h2 {
+  font-family: 'Unbounded', 'Manrope', sans-serif;
+  font-weight: 800;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -.03em;
+}
+#screen-cafes .section-heading > p {
+  color: var(--gray);
+  font-size: 15px;
+  text-align: right;
+  max-width: 240px;
+}
+#screen-cafes .uses {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+#screen-cafes .use-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 18px 16px 16px;
+  box-shadow: 0 10px 26px rgba(110, 80, 30, .08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 220px;
+}
+#screen-cafes .use-card.cocoa { background: #F8F1EA; }
+#screen-cafes .use-card.sesame { background: #F3F0E4; }
+#screen-cafes .use-number {
+  color: var(--nut);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+#screen-cafes .use-card h3 {
+  font-family: 'Prata', serif;
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 400;
+}
+#screen-cafes .use-card p { color: var(--gray); font-size: 14.5px; }
+#screen-cafes .use-tag {
+  margin-top: auto;
+  color: var(--green-dark);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+#screen-cafes .catalog-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+#screen-cafes .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+#screen-cafes .filters button {
+  border: 1.5px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+  cursor: pointer;
+}
+#screen-cafes .filters button[aria-pressed="true"] {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+#screen-cafes .catalog-note { color: var(--gray); font-size: 13px; font-weight: 700; }
+#screen-cafes .cafe-selection-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+#screen-cafes .cafe-selection-bar strong { display: block; font-size: 15px; }
+#screen-cafes .cafe-selection-bar span { color: var(--gray); font-size: 13px; }
+#screen-cafes .cafe-selection-bar a { color: var(--green); font-weight: 800; text-decoration: none; }
+#screen-cafes .product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+#screen-cafes .product-grid:empty {
+  background: #fff;
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  min-height: 72px;
+}
+#screen-cafes .catalog-footnote {
+  margin-top: 12px;
+  color: var(--gray);
+  font-size: 13.5px;
+}
+
+#screen-cafes .faq-section {
+  display: grid;
+  gap: 16px;
+  padding-top: 28px;
+}
+#screen-cafes .faqs details {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0 16px;
+  margin-bottom: 10px;
+}
+#screen-cafes .faqs summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 14px 0;
+  list-style: none;
+}
+#screen-cafes .faqs summary::-webkit-details-marker { display: none; }
+#screen-cafes .faqs summary::after { content: "+"; float: right; color: var(--green); }
+#screen-cafes .faqs details[open] summary::after { content: "−"; }
+#screen-cafes .faqs p { color: var(--gray); font-size: 14.5px; padding-bottom: 14px; }
+
+@media (max-width: 800px) {
+  #screen-cafes .hero { grid-template-columns: 1fr; padding-top: 12px; }
+  #screen-cafes .hero-visual { min-height: 320px; }
+  #screen-cafes .uses { grid-template-columns: 1fr; }
+  #screen-cafes .section-heading { flex-direction: column; align-items: flex-start; }
+  #screen-cafes .section-heading > p { text-align: left; }
+  #screen-cafes .hero-stamp { width: 92px; height: 92px; font-size: 11px; }
+}
