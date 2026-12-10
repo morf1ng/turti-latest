@@ -1,9 +1,10 @@
 /** JSON-ответы для serverless-функций Vercel. */
 
 export function json(res, status, body) {
+  res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
-  res.status(status).json(body);
+  res.end(JSON.stringify(body));
 }
 
 export function ok(res, body = { ok: true }) {

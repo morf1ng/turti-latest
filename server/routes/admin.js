@@ -17,7 +17,7 @@ import {
 import { createRefund, yookassaConfigured } from "../yookassa.js";
 import { storeGet, storeSet } from "../kv.js";
 import { getStoryVideo, setStoryVideo, clearStoryVideo } from "../story-video.js";
-import { validateVideoUpload, uploadBlob, blobTokenReady } from "../blob.js";
+import { validateVideoUpload, uploadBlob, blobTokenReady, videoMaxBytes } from "../blob.js";
 import { IncomingForm } from "formidable";
 import { createPostShipment, postShipConfigured } from "../delivery/post-api.js";
 
@@ -108,7 +108,7 @@ export async function handle(req, res) {
   if (req.method === "POST" && String(req.query.section || "") === "story-video") {
     try {
       const files = await new Promise((resolve, reject) => {
-        const form = new IncomingForm({ maxFileSize: 500 * 1024 * 1024, multiples: false });
+        const form = new IncomingForm({ maxFileSize: videoMaxBytes(), multiples: false });
         form.parse(req, (err, _fields, parsed) => {
           if (err) reject(err);
           else resolve(parsed);

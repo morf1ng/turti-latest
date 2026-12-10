@@ -365,17 +365,16 @@ function setServerPill() {
 }
 function serverStatusWarn() {
   if (location.protocol === "file:") {
-    return '<div class="warnbox err"><b>Админка открыта с компьютера, не с Vercel.</b> ' +
-      'Деплой сам по себе не помогает, если вы открываете файл двойным щелчком. ' +
-      'Зайдите по адресу сайта: <strong>https://ваш-проект.vercel.app/admin</strong></div>';
+    return '<div class="warnbox err"><b>Админка открыта как файл с компьютера.</b> ' +
+      'Зайдите по адресу сайта: <strong>https://turti.ru/admin</strong></div>';
   }
   if (SERVER === "wrongkey") {
     return '<div class="warnbox err"><b>Сервер отклонил пароль.</b> ' +
-      'Vercel → Settings → Environment Variables → <code>ADMIN_KEY</code> = <code>turti-botlih-25</code> → Redeploy.</div>';
+      'В файле .env на сервере <code>ADMIN_KEY</code> должен совпадать с паролем в этой странице. После правки перезапустите сайт.</div>';
   }
   if (SERVER === "nokey") {
-    return '<div class="warnbox err"><b>На Vercel не задан ADMIN_KEY.</b> ' +
-      'Settings → Environment Variables → добавьте <code>ADMIN_KEY</code> = <code>turti-botlih-25</code> для Production → Redeploy.</div>';
+    return '<div class="warnbox err"><b>На сервере не задан ADMIN_KEY.</b> ' +
+      'Допишите его в файл .env и перезапустите сайт.</div>';
   }
   if (SERVER === "error" || SERVER === "offline") {
     return '<div class="warnbox err"><b>Не удалось связаться с API.</b> ' +
@@ -909,6 +908,27 @@ function blobStore(path, token, opts) {
   });
 }
 
+function uploadLocalFile(file, folder, onprogress) {
+  return new Promise(function (resolve, reject) {
+    var fd = new FormData();
+    fd.append("file", file, file.name || "file");
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/upload?folder=" + encodeURIComponent(folder));
+    xhr.setRequestHeader("x-admin-key", PASSWORD);
+    xhr.upload.onprogress = function (e) {
+      if (onprogress && e.lengthComputable) onprogress(e.loaded, e.total);
+    };
+    xhr.onload = function () {
+      var data = {};
+      try { data = JSON.parse(xhr.responseText || "{}"); } catch (e) { data = {}; }
+      if (xhr.status >= 200 && xhr.status < 300 && data.ok && data.url) resolve(data);
+      else reject(new Error(data.error || ("Сервер ответил " + xhr.status)));
+    };
+    xhr.onerror = function () { reject(new Error("Сеть оборвалась во время загрузки. Проверьте интернет и попробуйте ещё раз.")); };
+    xhr.send(fd);
+  });
+}
+
 function uploadStoryVideo(file) {
   var prog = $("#vid-prog");
   var ext = (file.name.split(".").pop() || "mov").toLowerCase();
@@ -921,9 +941,9 @@ function uploadStoryVideo(file) {
     toast("Файл пустой.", true);
     return;
   }
-  if (file.size > 500 * 1024 * 1024) {
-    if (prog) prog.textContent = "Видео больше 500 МБ.";
-    toast("Видео больше 500 МБ.", true);
+  if (file.size > 40 * 1024 * 1024) {
+    if (prog) prog.textContent = "Видео больше 40 МБ. На диске сервера 30 ГБ, больший файл не кладём.";
+    toast("Видео больше 40 МБ.", true);
     return;
   }
   if (prog) prog.textContent = "Готовим загрузку «" + file.name + "»…";
@@ -1019,39 +1039,15 @@ function uploadStoryVideo(file) {
   }
 
   function uploadToStore() {
-    var safe = (file.name || "story.mov").replace(/[^\w.\-]+/g, "-");
-    return fetch("/api/blob-upload", {
-      method: "POST",
-      headers: { "x-admin-key": PASSWORD, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "blob.generate-client-token",
-        payload: {
-          pathname: "site/story/" + safe,
-          callbackUrl: location.origin + "/api/blob-upload",
-          clientPayload: JSON.stringify({ contentType: type, name: file.name }),
-          multipart: file.size > 4 * 1024 * 1024
-        }
-      })
-    }).then(readApi).then(function (tokenRes) {
-      if (!tokenRes.clientToken) throw new Error("Не получили разрешение на загрузку");
-      var pathname = tokenRes.pathname;
-      if (file.size > 4 * 1024 * 1024) return uploadParts(pathname, tokenRes.clientToken);
-      return blobStore("/?" + new URLSearchParams({ pathname: pathname }), tokenRes.clientToken, {
-        method: "PUT",
-        contentType: type,
-        body: file,
-        onprogress: function (e) { if (e.lengthComputable) showProgress(e.loaded, e.total); }
-      });
-    }).then(function (blob) {
-      if (!blob || !blob.url) throw new Error("Хранилище не вернуло ссылку на видео");
-      return saveUrl(blob.url, blob.contentType || type);
+    return uploadLocalFile(file, "story", showProgress).then(function (data) {
+      return saveUrl(data.url, data.contentType || type);
     });
   }
 
   uploadToStore().catch(function (e) {
     var msg = String(e && e.message || e || "Ошибка загрузки");
-    if (/invalid header value|PUBLIC KEY|access denied|valid token|vercel_blob|токен хранилища/i.test(msg)) {
-      msg = "Хранилище на Vercel не настроено. Storage → Blob → Connect to Project → Redeploy.";
+    if (/место на диске|мало места/i.test(msg)) {
+      msg = "На диске сервера мало места. Удалите старые видео или подождите.";
     }
     if (prog) prog.textContent = msg;
     toast(msg, true);
@@ -1063,7 +1059,7 @@ function drawPush(d) {
   var list = d.items || [];
   $("#main").innerHTML = head("Напоминания", "Одно уведомление через 20 или 30 дней") +
     (d.configured ? "" : '<div class="warnbox">Ключи VAPID не заданы — уведомления не отправляются. ' +
-      'Сгенерируйте их командой <code>npx web-push generate-vapid-keys</code> и добавьте в переменные Vercel.</div>') +
+      'Сгенерируйте их командой <code>npx web-push generate-vapid-keys</code> и добавьте в файл .env на сервере.</div>') +
     '<div class="rec"><div class="rec-top"><strong>Проверка</strong>' +
       '<button class="btn line s" id="tpush">Отправить тестовый push</button></div>' +
       '<p class="sub" id="tres" style="margin-top:8px">Уйдёт последней сохранённой подписке.</p></div>' +
@@ -1174,34 +1170,9 @@ function uploadProductClip(file) {
   }
   if (!type) return Promise.reject(new Error("Нужен MP4, MOV или WebM."));
   if (!file.size) return Promise.reject(new Error("Файл пустой."));
-  if (file.size > 80 * 1024 * 1024) return Promise.reject(new Error("Короткое видео — до 80 МБ."));
-  var safe = (file.name || "clip.mp4").replace(/[^\w.\-]+/g, "-");
-  return fetch("/api/blob-upload", {
-    method: "POST",
-    headers: { "x-admin-key": PASSWORD, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      type: "blob.generate-client-token",
-      payload: {
-        pathname: "products/gallery/" + safe,
-        callbackUrl: location.origin + "/api/blob-upload",
-        clientPayload: JSON.stringify({ contentType: type, name: file.name, purpose: "product-gallery" }),
-        multipart: file.size > 4 * 1024 * 1024
-      }
-    })
-  }).then(readApi).then(function (tokenRes) {
-    if (!tokenRes.clientToken) throw new Error("Не получили разрешение на загрузку");
-    var pathname = tokenRes.pathname;
-    var sent = file.size > 4 * 1024 * 1024
-      ? uploadBlobParts(file, pathname, tokenRes.clientToken, type)
-      : blobStore("/?" + new URLSearchParams({ pathname: pathname }), tokenRes.clientToken, {
-          method: "PUT",
-          contentType: type,
-          body: file
-        });
-    return sent.then(function (blob) {
-      if (!blob || !blob.url) throw new Error("Хранилище не вернуло ссылку на видео");
-      return { url: blob.url };
-    });
+  if (file.size > 40 * 1024 * 1024) return Promise.reject(new Error("Короткое видео — до 40 МБ."));
+  return uploadLocalFile(file, "gallery").then(function (data) {
+    return { url: data.url };
   });
 }
 

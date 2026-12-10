@@ -5,7 +5,10 @@
   "type": "module",
   "description": "TURTI — натуральный урбеч с водяной мельницы, Ботлихский район, Дагестан",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js"
   },
   "dependencies": {
     "@vercel/blob": "^2.8.2",

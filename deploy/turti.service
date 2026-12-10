@@ -1,0 +1,18 @@
+[Unit]
+Description=Сайт TURTI
+After=network.target
+
+[Service]
+Type=simple
+User=turti
+Group=turti
+WorkingDirectory=/opt/turti
+Environment=NODE_OPTIONS=--disable-warning=ExperimentalWarning
+EnvironmentFile=/opt/turti/.env
+ExecStart=/usr/bin/node /opt/turti/server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

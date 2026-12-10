@@ -1,7 +1,7 @@
 import { handleUpload } from "@vercel/blob/client";
 import { ok, fail, methodNotAllowed, readJson } from "../http.js";
 import { adminKeyFrom } from "../auth.js";
-import { blobTokenReady } from "../blob.js";
+import { blobTokenReady, localDiskMode } from "../blob.js";
 import { setStoryVideo } from "../story-video.js";
 
 const VIDEO_TYPES = new Set([
@@ -20,11 +20,12 @@ function publicBlobToken() {
 function requireAdminUpload(req) {
   const expected = process.env.ADMIN_KEY;
   if (!expected) {
-    return { ok: false, status: 503, error: "ADMIN_KEY не задан", hint: "Добавьте переменную на Vercel." };
+    return { ok: false, status: 503, error: "ADMIN_KEY не задан", hint: "Добавьте ADMIN_KEY в файл .env на сервере." };
   }
   if (adminKeyFrom(req) !== expected) {
     return { ok: false, status: 401, error: "Доступ запрещён" };
   }
+  if (localDiskMode()) return { ok: true };
   if (!publicBlobToken() && !blobTokenReady().ok) {
     return { ok: false, status: 503, error: "Blob не подключён", hint: "Подключите Blob в Vercel → Storage." };
   }
@@ -67,6 +68,10 @@ export async function handle(req, res) {
     body = await readJson(req);
   } catch (e) {
     return fail(res, 400, e.message || "Некорректный JSON");
+  }
+
+  if (localDiskMode()) {
+    return fail(res, 400, "Видео сохраняется на этот сервер. Обновите страницу админки и загрузите файл ещё раз.");
   }
 
   const isCallback = body && body.type === "blob.upload-completed";
