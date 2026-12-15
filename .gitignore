@@ -2,6 +2,7 @@
 .env.local
 .vercel
 node_modules
+.npm/
 data/
 *.bak*
 

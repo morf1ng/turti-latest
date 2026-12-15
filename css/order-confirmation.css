@@ -1,0 +1,7 @@
+.order-confirmation .confirmation-wa-icon { width: 24px; height: 24px; flex: none; }
+.confirmation-action, .confirmation-details { margin: 18px 0; padding: 16px; background: var(--cream); border-radius: 16px; }
+.confirmation-action strong, .confirmation-action small, .confirmation-ready { display: block; margin-block: 10px; }
+.confirmation-kicker, .confirmation-step, .confirmation-section-title { color: var(--green); font-weight: 800; font-size: 13px; }
+.confirmation-details div { display: flex; justify-content: space-between; gap: 16px; text-align: right; margin: 6px 0; }
+.confirmation-details dd { overflow-wrap: anywhere; }
+.confirmation-back { border: 0; color: var(--green); background: transparent; font: inherit; cursor: pointer; }

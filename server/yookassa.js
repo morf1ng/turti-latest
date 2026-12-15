@@ -10,7 +10,14 @@ function creds() {
 }
 
 export function yookassaConfigured() {
-  return Boolean(creds());
+  return Boolean(creds() && /^https:\/\/[^\s/#?]+\/?$/.test(process.env.SITE_URL || "") &&
+    /^[1-9]\d*$/.test(process.env.YOOKASSA_VAT_CODE || "1") &&
+    ["full_payment", "full_prepayment"].includes(process.env.YOOKASSA_PAYMENT_MODE || "full_payment"));
+}
+
+export function paymentMatchesOrder(payment, order) {
+  return payment.id === order.paymentId && payment.metadata?.orderId === order.id &&
+    payment.amount?.currency === "RUB" && Number(payment.amount.value) === order.total;
 }
 
 function headers(idempotenceKey) {
@@ -19,8 +26,17 @@ function headers(idempotenceKey) {
   return {
     Authorization: `Basic ${auth}`,
     "Content-Type": "application/json",
-    "Idempotence-Key": idempotenceKey,
+    ...(idempotenceKey ? { "Idempotence-Key": idempotenceKey } : {}),
   };
+}
+
+export async function checkShop() {
+  const res = await fetch(`${API}/me`, {
+    headers: headers(), signal: AbortSignal.timeout(10000), redirect: "error",
+  });
+  if (!res.ok) throw new Error("ЮKassa ответила HTTP " + res.status);
+  const shop = await res.json();
+  return { test: shop.test, status: shop.status, methods: shop.payment_methods };
 }
 
 export async function createPayment({ order, returnUrl }) {
@@ -33,7 +49,7 @@ export async function createPayment({ order, returnUrl }) {
     quantity: String(line.qty),
     amount: { value: line.price.toFixed(2), currency: "RUB" },
     vat_code: Number(process.env.YOOKASSA_VAT_CODE || 1),
-    payment_mode: "full_payment",
+    payment_mode: process.env.YOOKASSA_PAYMENT_MODE || "full_payment",
     payment_subject: "commodity",
   }));
 
@@ -43,7 +59,7 @@ export async function createPayment({ order, returnUrl }) {
       quantity: "1",
       amount: { value: Number(order.deliveryCost).toFixed(2), currency: "RUB" },
       vat_code: Number(process.env.YOOKASSA_VAT_CODE || 1),
-      payment_mode: "full_payment",
+      payment_mode: process.env.YOOKASSA_PAYMENT_MODE || "full_payment",
       payment_subject: "service",
     });
   }
@@ -59,7 +75,7 @@ export async function createPayment({ order, returnUrl }) {
     metadata: { orderId: order.id },
     receipt: {
       customer: {
-        phone: order.phone,
+        phone: order.phoneNorm,
         email: order.email || undefined,
       },
       items,
@@ -68,6 +84,7 @@ export async function createPayment({ order, returnUrl }) {
   };
 
   const res = await fetch(`${API}/payments`, {
+    signal: AbortSignal.timeout(20000),
     method: "POST",
     headers: headers(`pay-${order.id}`),
     body: JSON.stringify(body),
@@ -80,8 +97,8 @@ export async function createPayment({ order, returnUrl }) {
 }
 
 export async function getPayment(paymentId) {
-  const res = await fetch(`${API}/payments/${paymentId}`, {
-    headers: headers(`get-${paymentId}`),
+  const res = await fetch(`${API}/payments/${encodeURIComponent(paymentId)}`, {
+    headers: headers(), signal: AbortSignal.timeout(10000),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data?.description || "Платёж не найден");

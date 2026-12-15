@@ -9,7 +9,7 @@ export async function getOptions(ctx) {
       days: "в день заказа",
       cost: 0,
       estimated: false,
-      note: "ул. ___ — адрес сообщим после заказа",
+      note: process.env.PICKUP_ADDRESS || "адрес сообщим после заказа",
     }),
   ];
 }

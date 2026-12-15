@@ -1,7 +1,7 @@
 ﻿import { ok, fail, methodNotAllowed } from "../http.js";
 import { getOrder, markOrderPaid, markPaymentFailed } from "../orders.js";
 import { normalizePhone } from "../phone.js";
-import { getPayment, yookassaConfigured } from "../yookassa.js";
+import { getPayment, yookassaConfigured, paymentMatchesOrder } from "../yookassa.js";
 import { notifyTelegram, formatOrderMessage } from "../telegram.js";
 
 async function syncPaymentStatus(order) {
@@ -11,7 +11,7 @@ async function syncPaymentStatus(order) {
     const payment = await getPayment(order.paymentId);
     if (payment.status === "succeeded") {
       const paidAmount = Number(payment.amount?.value);
-      if (Math.abs(paidAmount - Number(order.total)) <= 0.01) {
+      if (paymentMatchesOrder(payment, order)) {
         const updated = await markOrderPaid(order.id, payment.id, paidAmount);
         if (updated) await notifyTelegram(formatOrderMessage(updated));
         return updated;

@@ -25,6 +25,7 @@ export function formatOrderMessage(order) {
     .map((l) => `• ${l.label} ${l.sub} × ${l.qty}`)
     .join("\n");
   return (
+    (order.testPayment ? "<b>Тестовый платёж. Не отправлять заказ.</b>\n" : "") +
     `<b>Заказ ${order.id}</b> ${order.paid ? "✅ оплачен" : "⏳ ожидает оплаты"}\n` +
     `${lines}\n` +
     `Итого: <b>${order.total} ₽</b>\n` +

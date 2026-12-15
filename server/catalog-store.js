@@ -170,6 +170,7 @@ const GALLERY_KEYS = ["main", "spoon", "hand", "video"];
 
 function mediaUrl(value) {
   const url = String(value || "").trim();
+  if (url.length <= 500 && /^\/uploads\/products\/(?:gallery\/)?[\w-][\w.-]*$/.test(url)) return url;
   if (!/^https:\/\/[^\s]+$/i.test(url) || url.length > 500) return "";
   return url;
 }

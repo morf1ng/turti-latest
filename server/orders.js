@@ -10,7 +10,7 @@ export function newOrderId() {
 
 export async function saveOrder(order) {
   await storeSet(`order:${order.id}`, order);
-  await storeListPush(LIST_KEY, order.id);
+  if (!order.deleted) await storeListPush(LIST_KEY, order.id, 5000, true);
   return order;
 }
 

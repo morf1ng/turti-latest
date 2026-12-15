@@ -286,16 +286,9 @@ tr:last-child td{border-bottom:0}
 /* ══════════════════════════════════════════════════════════════════════
    ПАНЕЛЬ TURTI
 
-   Работает в двух режимах, переключается сама:
-     • файл открыт с компьютера → показывает заказы из этого браузера;
-     • сайт опубликован и задан ADMIN_KEY → тянет всё с сервера.
-
-   ВАЖНО про пароль ниже: он лежит в этом файле, поэтому защищает
-   только от случайного захода. Настоящая защита — переменная ADMIN_KEY
-   на сервере: без неё серверные данные не отдаются вообще.
+   Ключ проверяется сервером и хранится только до закрытия страницы.
    ══════════════════════════════════════════════════════════════════════ */
-
-var PASSWORD = "turti-botlih-25";     // ← пароль для входа в панель. Меняйте здесь.
+var PASSWORD = "";
 
 var $ = function (s) { return document.querySelector(s); };
 var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -353,7 +346,7 @@ function setServerPill() {
   var el = $("#srv"); if (!el) return;
   if (SERVER === true) { el.className = "srv on"; el.textContent = "Сервер подключён"; return; }
   if (SERVER === "file") { el.className = "srv err"; el.textContent = "Открыто с компьютера — нужен адрес Vercel"; return; }
-  if (SERVER === "wrongkey") { el.className = "srv err"; el.textContent = "ADMIN_KEY на Vercel не совпадает с паролем"; return; }
+  if (SERVER === "wrongkey") { el.className = "srv err"; el.textContent = "Сервер отклонил пароль"; return; }
   if (SERVER === "nokey") { el.className = "srv err"; el.textContent = "На Vercel не задан ADMIN_KEY"; return; }
   if (SERVER === "error" || SERVER === "offline") {
     el.className = "srv err";
@@ -370,7 +363,7 @@ function serverStatusWarn() {
   }
   if (SERVER === "wrongkey") {
     return '<div class="warnbox err"><b>Сервер отклонил пароль.</b> ' +
-      'В файле .env на сервере <code>ADMIN_KEY</code> должен совпадать с паролем в этой странице. После правки перезапустите сайт.</div>';
+      'Проверьте значение <code>ADMIN_KEY</code> на сервере.</div>';
   }
   if (SERVER === "nokey") {
     return '<div class="warnbox err"><b>На сервере не задан ADMIN_KEY.</b> ' +
@@ -448,14 +441,30 @@ function filterReviews(list) {
 }
 
 /* ═══════════ вход ═══════════ */
-$("#go").onclick = function () {
-  if ($("#pw").value.trim() !== PASSWORD) { $("#gerr").textContent = "Неверный пароль"; return; }
-  sessionStorage.setItem("turti_panel", "1");
-  open_();
+$("#go").onclick = async function () {
+  const key = $("#pw").value.trim();
+  if (!key || this.disabled) return;
+  this.disabled = true;
+  $("#gerr").textContent = "";
+  try {
+    const res = await fetch("/api/admin?section=stats", {
+      headers: {"x-admin-key": key}, cache: "no-store", redirect: "error"
+    });
+    if (res.status === 401) {
+      $("#gerr").textContent = "Неверный пароль";
+      return;
+    }
+    if (!res.ok || !(await res.json()).ok) throw new Error();
+    PASSWORD = key;
+    $("#pw").value = "";
+    SERVER = true;
+    open_();
+  } catch {
+    $("#gerr").textContent = "Не удалось войти. Проверьте подключение и настройки сервера.";
+  } finally { this.disabled = false; }
 };
 $("#pw").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#go").click(); });
-$("#out").onclick = function () { sessionStorage.removeItem("turti_panel"); location.reload(); };
-if (sessionStorage.getItem("turti_panel")) open_();
+$("#out").onclick = function () { PASSWORD = ""; location.reload(); };
 
 function open_() {
   $("#gate").style.display = "none";
@@ -466,48 +475,8 @@ function open_() {
     page = b.dataset.p;
     load();
   });
-  probe();
-}
-
-/* проверяем, есть ли сервер */
-function probe() {
-  if (location.protocol === "file:") {
-    SERVER = "file";
-    setServerPill();
-    load();
-    return;
-  }
-  fetch("/api/admin?section=stats", { headers: { "x-admin-key": PASSWORD } })
-    .then(function (r) {
-      return r.text().then(function (raw) {
-        var d = {};
-        try { d = raw ? JSON.parse(raw) : {}; } catch (e) { d = { ok: false, error: raw.slice(0, 120) }; }
-        return { s: r.status, d: d };
-      });
-    })
-    .then(function (res) {
-      if (res.d && res.d.ok === true) {
-        SERVER = true;
-      } else if (res.s === 401) {
-        SERVER = "wrongkey";
-      } else if (res.s === 503 && String(res.d.error || "").indexOf("ADMIN_KEY") >= 0) {
-        SERVER = "nokey";
-      } else if (res.s === 404) {
-        SERVER = "error";
-        SERVER_DETAIL = "Маршрут /api/admin не найден (404). Нужен коммит с api/[...path].js.";
-      } else {
-        SERVER = "error";
-        SERVER_DETAIL = (res.d && (res.d.error || res.d.hint)) || ("HTTP " + res.s);
-      }
-      setServerPill();
-      load();
-    })
-    .catch(function (err) {
-      SERVER = "offline";
-      SERVER_DETAIL = err && err.message ? err.message : "Сеть или CORS";
-      setServerPill();
-      load();
-    });
+  setServerPill();
+  load();
 }
 
 function api(section) {
@@ -690,7 +659,7 @@ function serverOrder(o, deletedView) {
     }).join("");
   var isLocal = o._localIndex != null;
   return '<div class="rec ' + (deletedView ? "off" : (o.paid ? "live" : "wait")) + '" data-id="' + esc(o.id) + '">' +
-    '<div class="rec-top"><div><strong>' + esc(o.id) + '</strong> ' + statusPill(o) + '</div>' +
+    '<div class="rec-top"><div><strong>' + esc(o.id) + '</strong> ' + (o.testPayment ? '<span class="pill bad">Тест · не отправлять</span> ' : '') + statusPill(o) + '</div>' +
       '<span class="when">' + (o.createdAt ? when(o.createdAt) : "") + '</span></div>' +
     (o.surpriseId && !o.surpriseUsed
       ? '<div class="secret"><span>🎁 Секрет TURTI: вложить комплимент</span>' +

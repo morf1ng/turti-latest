@@ -125,18 +125,20 @@ export function storeDel(key) {
   });
 }
 
-export function storeListPush(key, value, max = 5000) {
+export function storeListPush(key, value, max = 5000, unique = false) {
   return enqueue(async () => {
     const kv = await kvClient();
     if (kv) {
-      const list = (await kv.get(key)) || [];
+      let list = (await kv.get(key)) || [];
+      if (unique) list = list.filter(entry => entry !== value);
       list.unshift(value);
       if (list.length > max) list.length = max;
       await kv.set(key, list);
       return list;
     }
     const db = await sqlite();
-    const list = readRow(db, key) || [];
+    let list = readRow(db, key) || [];
+    if (unique) list = list.filter(entry => entry !== value);
     list.unshift(value);
     if (list.length > max) list.length = max;
     writeRow(db, key, list);

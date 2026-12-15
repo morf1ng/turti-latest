@@ -10,6 +10,7 @@ async function getToken() {
   if (tokenCache.value && Date.now() < tokenCache.exp) return tokenCache.value;
 
   const res = await fetch("https://api-seller.ozon.ru/api/v2/oauth/token", {
+    signal: AbortSignal.timeout(6000),
     method: "POST",
     headers: { "Content-Type": "application/json", "Client-Id": clientId },
     body: JSON.stringify({
@@ -33,6 +34,7 @@ async function ozonFetch(path, body) {
   if (!token || !clientId) return null;
 
   const res = await fetch(`https://api-seller.ozon.ru${path}`, {
+    signal: AbortSignal.timeout(6000),
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -62,7 +64,9 @@ export async function getOptions(ctx) {
   if (!variants.length) return [];
 
   const best = variants[0];
-  const cost = Math.ceil(Number(best.price || best.delivery_price || 0));
+  const rawPrice = best.price ?? best.delivery_price;
+  if (rawPrice == null || rawPrice === "" || !Number.isFinite(Number(rawPrice)) || Number(rawPrice) < 0) return [];
+  const cost = Math.ceil(Number(rawPrice));
   const free = freeDelivery(ctx.goods);
 
   return [

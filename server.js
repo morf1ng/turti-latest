@@ -20,7 +20,7 @@ const ALLOWED = new Set([
   ".svg", ".ico", ".mp4", ".webm", ".mov", ".woff", ".woff2", ".webmanifest",
 ]);
 const BLOCKED = new Set([
-  "server", "api", "node_modules", "data", "deploy", ".git", ".claude", ".vercel",
+  "server", "api", "node_modules", "data", "deploy", "tests", ".git", ".claude", ".vercel",
 ]);
 const TYPES = {
   ".html": "text/html; charset=utf-8",

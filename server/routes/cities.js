@@ -1,10 +1,12 @@
 ﻿import { ok, fail, methodNotAllowed } from "../http.js";
 import { ZONES } from "../../js/catalog.js";
+import { searchCities as cdekCities } from "../delivery/cdek.js";
 
 async function dadataSuggest(q) {
   const token = process.env.DADATA_TOKEN;
   if (!token) return null;
   const res = await fetch("https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/address", {
+    signal: AbortSignal.timeout(6000),
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -23,39 +25,8 @@ async function dadataSuggest(q) {
   return (data.suggestions || []).map((s) => ({
     city: s.data.city || s.data.settlement || s.value.split(",")[0],
     label: s.value,
-    code: s.data.city_kladr_id ? parseInt(s.data.city_kladr_id.slice(0, 11), 10) % 100000 : null,
+    code: null, // Код КЛАДР не является идентификатором города СДЭК.
     postal: s.data.postal_code || "",
-  }));
-}
-
-async function cdekCities(q) {
-  const account = process.env.CDEK_ACCOUNT;
-  const password = process.env.CDEK_PASSWORD;
-  if (!account || !password) return null;
-
-  const base = process.env.CDEK_TEST === "1" ? "https://api.edu.cdek.ru/v2" : "https://api.cdek.ru/v2";
-  const tokRes = await fetch(`${base}/oauth/token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "client_credentials",
-      client_id: account,
-      client_secret: password,
-    }),
-  });
-  if (!tokRes.ok) return null;
-  const tok = await tokRes.json();
-
-  const res = await fetch(`${base}/location/cities?country_codes=RU&city=${encodeURIComponent(q)}&size=10`, {
-    headers: { Authorization: `Bearer ${tok.access_token}` },
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  return (Array.isArray(data) ? data : []).map((c) => ({
-    city: c.city,
-    label: `${c.city}${c.region ? ", " + c.region : ""}`,
-    code: c.code,
-    postal: "",
   }));
 }
 
@@ -86,6 +57,9 @@ export async function handle(req, res) {
   const q = String(req.query.q || "").trim();
   if (q.length < 2) return ok(res, { items: [] });
 
-  let items = (await dadataSuggest(q)) || (await cdekCities(q)) || fallbackCities(q);
-  ok(res, { items });
+  for (const suggest of [cdekCities, dadataSuggest]) {
+    const items = await suggest(q).catch(() => null);
+    if (items?.length) return ok(res, { items });
+  }
+  ok(res, { items: fallbackCities(q) });
 }

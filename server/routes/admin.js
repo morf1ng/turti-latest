@@ -205,6 +205,7 @@ export async function handle(req, res) {
       }
       const order = await getOrder(body.id);
       if (!order) return fail(res, 404, "Заказ не найден");
+      if (order.testPayment) return fail(res, 400, "Тестовый заказ нельзя передать в Почту России");
       const result = await createPostShipment(order);
       if (!result.ok) return fail(res, 400, result.error);
       if (result.postOrderId) order.labelNumber = String(result.postOrderId);

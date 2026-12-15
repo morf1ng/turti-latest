@@ -1,60 +1,15 @@
-import {
-  zoneForCity,
-  ZONES,
-  DELIVERY_METHODS,
-  fallbackDelivery,
-} from "../../js/catalog.js";
+import { zoneForCity, ZONES } from "../../js/catalog.js";
 import { orderWeight, goodsTotal } from "../catalog-store.js";
-import { isMakhachkala, optionBase } from "./util.js";
+import { isMakhachkala } from "./util.js";
+import * as turti from "./turti.js";
 import * as pickup from "./pickup.js";
 import * as ozon from "./ozon.js";
 import * as cdek from "./cdek.js";
 import * as post from "./post.js";
 
-/** Доступные способы на экране оформления */
-const ALLOWED = new Set(["pickup", "ozon", "pvz", "post"]);
-
-const REMOTE_ADAPTERS = [ozon, cdek, post];
-
-function displayOrder(city) {
-  return isMakhachkala(city)
-    ? ["pickup", "ozon", "pvz", "post"]
-    : ["ozon", "pvz", "post"];
-}
-
-function fallbackOption(method, ctx) {
-  const meta = DELIVERY_METHODS[method] || {};
-  const fb = fallbackDelivery(ctx.city, method, ctx.weightKg, ctx.goods);
-  return optionBase(method, meta.label || fb.label, meta.provider || fb.provider, {
-    days: meta.days || fb.days,
-    cost: fb.cost,
-    estimated: fb.estimated ?? true,
-    needsMap: Boolean(meta.map),
-    note: meta.note || (method === "post" ? "до отделения" : ""),
-  });
-}
-
-function normalizeOption(option, ctx) {
-  if (!option || option.unavailable) return null;
-  if (option.quoteOnRequest || option.cost == null) {
-    return fallbackOption(option.method, ctx);
-  }
-  return option;
-}
-
-function mergeOptions(apiOptions, ctx) {
-  const byMethod = new Map();
-  for (const raw of apiOptions) {
-    if (!ALLOWED.has(raw.method)) continue;
-    const o = normalizeOption(raw, ctx);
-    if (o) byMethod.set(o.method, o);
-  }
-  for (const method of displayOrder(ctx.city)) {
-    if (!byMethod.has(method)) {
-      byMethod.set(method, fallbackOption(method, ctx));
-    }
-  }
-  return displayOrder(ctx.city).map((m) => byMethod.get(m)).filter(Boolean);
+export function hasFinalRate(option) {
+  return Boolean(option && !option.estimated && !option.quoteOnRequest &&
+    Number.isFinite(option.cost) && option.cost >= 0);
 }
 
 export async function resolveDelivery(body) {
@@ -72,18 +27,11 @@ export async function resolveDelivery(body) {
     payMethod: body.payMethod || "online",
   };
 
-  let apiOptions = [];
-
-  if (isMakhachkala(city)) {
-    apiOptions.push(...(await pickup.getOptions(ctx)));
-  }
-
-  for (const adapter of REMOTE_ADAPTERS) {
-    const opts = await adapter.getOptions(ctx);
-    apiOptions.push(...opts);
-  }
-
-  const options = mergeOptions(apiOptions, ctx);
+  // Не предлагаем ПВЗ по таблице, если перевозчик не подтвердил тариф.
+  const providers = isMakhachkala(city) ? [turti, pickup] : [ozon, cdek, post];
+  const results = await Promise.allSettled(providers.map(p => p.getOptions(ctx)));
+  const options = results.flatMap(r => r.status === "fulfilled" ? r.value : [])
+    .filter(o => !o.unavailable && (o.quoteOnRequest || hasFinalRate(o)));
   const zone = zoneForCity(city);
   const zoneName = ZONES[zone]?.name || "";
 

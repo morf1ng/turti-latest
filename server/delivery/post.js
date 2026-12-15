@@ -11,11 +11,11 @@ async function calcPost(ctx) {
     const url =
       `https://tariff.pochta.ru/v2/calculate/tariff/delivery` +
       `?json&object=27030&from=${from}&to=${to}&weight=${Math.max(100, Math.ceil(ctx.weightKg * 1000))}`;
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
     if (!res.ok) return null;
     const data = await res.json();
     const rub = data?.paynds || data?.pay || data?.total;
-    if (!rub) return null;
+    if (!Number.isFinite(Number(rub)) || Number(rub) <= 0) return null;
     return {
       cost: Math.ceil(Number(rub) / 100),
       days: data?.delivery?.min && data?.delivery?.max
@@ -88,28 +88,24 @@ export async function getOptions(ctx) {
   const free = freeDelivery(ctx.goods);
   const hasIndex = /^\d{6}$/.test(String(ctx.postIndex || ctx.postal || ""));
 
-  const mapReady = postMapAvailable();
-
   if (quote) {
     return [
       optionBase("post", "Почта России", "post", {
         days: quote.days,
         cost: free ? 0 : quote.cost,
         estimated: false,
-        needsMap: mapReady,
-        note: mapReady ? "до отделения" : "укажите индекс отделения",
+        note: "до отделения",
       }),
     ];
   }
 
-  /* без индекса — ориентир по зоне, точную сумму даст индекс или выбор отделения */
+  // Без ответа калькулятора можно принять заявку, но не брать деньги за пересылку.
   return [
     optionBase("post", "Почта России", "post", {
       days: "5–14 дней",
       cost: free ? 0 : null,
-      estimated: !hasIndex,
-      needsMap: mapReady,
-      note: mapReady ? "до отделения" : "укажите индекс отделения",
+      quoteOnRequest: !free,
+      note: free ? "до отделения" : hasIndex ? "стоимость подтвердит менеджер" : "укажите индекс отделения",
     }),
   ];
 }

@@ -4,6 +4,7 @@ import { validateAndBuildOrder } from "../validate-order.js";
 import { saveOrder } from "../orders.js";
 import { notifyTelegram, formatOrderMessage } from "../telegram.js";
 import { yookassaConfigured } from "../yookassa.js";
+import { hasFinalRate } from "../delivery/engine.js";
 
 export async function handle(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
@@ -14,18 +15,18 @@ export async function handle(req, res) {
   try {
     const body = await readJson(req);
 
-    if (body.payMethod === "online" && yookassaConfigured()) {
+    const built = await validateAndBuildOrder(body);
+    if (!built.ok) return fail(res, 400, built.error, built);
+    if (body.payMethod === "online" && yookassaConfigured() && hasFinalRate(built.option)) {
       return fail(res, 400, "Для оплаты на сайте используйте кнопку «Оплатить заказ».", {
         code: "USE_PAY_ENDPOINT",
       });
     }
 
-    const built = await validateAndBuildOrder(body);
-    if (!built.ok) return fail(res, 400, built.error, built);
-
     const order = built.order;
     if (order.payMethod === "online") {
-      order.status = "awaiting_payment";
+      order.payMethod = "request";
+      order.status = "new";
     }
     await saveOrder(order);
     await notifyTelegram(formatOrderMessage(order));

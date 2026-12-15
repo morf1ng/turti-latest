@@ -16,7 +16,7 @@ export async function handle(req, res) {
     if (!points.length) {
       return fail(res, 404, "В этом населённом пункте пунктов выдачи не нашлось.");
     }
-    ok(res, { points });
+    ok(res, { points, mapKey: process.env.YMAPS_KEY || "" });
   } catch (e) {
     fail(res, 500, e.message || "Не удалось загрузить пункты выдачи");
   }

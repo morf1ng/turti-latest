@@ -11,6 +11,7 @@ async function getToken() {
 
   const base = process.env.CDEK_TEST === "1" ? "https://api.edu.cdek.ru/v2" : "https://api.cdek.ru/v2";
   const res = await fetch(`${base}/oauth/token`, {
+    signal: AbortSignal.timeout(6000),
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -35,6 +36,7 @@ function apiBase() {
 async function calcTariff(token, { toCode, weightKg, tariffCode }) {
   const fromCode = Number(process.env.CDEK_FROM_CODE || 1074);
   const res = await fetch(`${apiBase()}/calculator/tariff`, {
+    signal: AbortSignal.timeout(6000),
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -59,9 +61,30 @@ async function calcTariff(token, { toCode, weightKg, tariffCode }) {
   };
 }
 
+export async function searchCities(q) {
+  const token = await getToken();
+  if (!token) return [];
+  const params = new URLSearchParams({country_codes: "RU", city: q, size: "10"});
+  const res = await fetch(`${apiBase()}/location/cities?${params}`, {
+    signal: AbortSignal.timeout(6000),
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (Array.isArray(data) ? data : []).map(c => ({
+    city: c.city, label: [c.city, c.region].filter(Boolean).join(", "), code: c.code, postal: "",
+  }));
+}
+
 export async function getOptions(ctx) {
   const token = await getToken();
-  if (!token || !ctx.cityCode) return [];
+  if (!token) return [];
+  if (!ctx.cityCode) {
+    const cities = await searchCities(ctx.city);
+    const matches = cities.filter(c => c.city.toLowerCase() === ctx.city.toLowerCase());
+    if (matches.length !== 1) return [];
+    ctx.cityCode = matches[0].code;
+  }
 
   const free = freeDelivery(ctx.goods);
   const pvz = await calcTariff(token, { toCode: ctx.cityCode, weightKg: ctx.weightKg, tariffCode: 136 });
@@ -91,6 +114,7 @@ export async function getPoints(city, cityCode) {
   else params.set("city", city);
 
   const res = await fetch(`${apiBase()}/deliverypoints?${params}`, {
+    signal: AbortSignal.timeout(6000),
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) return [];

@@ -63,13 +63,13 @@ npm ci --omit=dev
 ## 6. Ключи
 
 ```bash
-cp /opt/turti/.env.example /opt/turti/.env
+test -f /opt/turti/.env || cp /opt/turti/.env.example /opt/turti/.env
 nano /opt/turti/.env
 ```
 
 Обязательно заполни:
 
-- `ADMIN_KEY` — тот же пароль, что в файле `admin.html` в строке `PASSWORD`. Без этого админка не откроется.
+- `ADMIN_KEY` — длинный случайный пароль для входа в админку. Храни его только на сервере и в менеджере паролей.
 - `SITE_URL=https://turti.ru` — уже стоит.
 - `DATABASE_PATH` и `UPLOAD_DIR` — уже стоят, не меняй.
 
@@ -134,19 +134,39 @@ Certbot спросит почту и согласие. В конце выбер�
 
 Проверка: в браузере открой https://turti.ru и https://turti.ru/admin
 
-## 10. Оплата, когда будет договор ЮKassa
+## 10. Включение оплаты и доставки на действующем сервере
 
-В кабинете ЮKassa укажи адрес уведомлений:
+Открой `nano /opt/turti/.env`. Измени существующие строки. Не копируй шаблон поверх действующего файла и не меняй пути к базе и загрузкам. Если ключа нет, добавь отдельную строку. Пиши комментарии только на отдельных строках, так как systemd может включить их в значение.
 
-`https://turti.ru/api/pay-webhook`
+1. Замени `ADMIN_KEY` на новый пароль. Старый пароль был в публичном HTML и в истории Git.
+2. Оставь `SITE_URL=https://turti.ru`. Впиши `YOOKASSA_SHOP_ID` и `YOOKASSA_SECRET_KEY` от одного магазина. Начни с [тестового магазина ЮKassa](https://yookassa.ru/developers/payment-acceptance/testing-and-going-live/testing).
+3. Проверь с бухгалтером `YOOKASSA_VAT_CODE` и `YOOKASSA_PAYMENT_MODE`. В запрос на оплату включён чек с товарами и стоимостью доставки. Текущий режим — `full_payment`. Если нужен `full_prepayment`, отдельно организуй [чек зачёта предоплаты при выдаче](https://yookassa.ru/developers/payment-acceptance/receipts/54fz/yoomoney/payments). Сайт автоматически его не отправляет.
+4. В кабинете ЮKassa в разделе «Интеграция → HTTP-уведомления» укажи `https://turti.ru/api/pay-webhook`, отметь [payment.succeeded и payment.canceled](https://yookassa.ru/developers/using-api/webhooks). Проверь подключённые способы оплаты и настройки чеков.
+5. Проверь реквизиты в `legal/`, в том числе в оферте, согласии и контактах. В шаблонах есть пустые поля.
 
-Событие: `payment.succeeded`.
+### Доставка
 
-Ключи магазина впиши в `.env` (`YOOKASSA_SHOP_ID`, `YOOKASSA_SECRET_KEY`) и перезапусти:
+- Для самовывоза в Махачкале укажи `PICKUP_ADDRESS`. Для доставки TURTI впиши в `TURTI_DELIVERY_COST` целое число рублей. Пустое значение означает согласование цены, 0 означает бесплатную доставку.
+- Для расчёта Почты России заполни `POST_FROM_INDEX` шестизначным индексом отправителя. Для создания отправления через админку нужны также `POST_ACCESS_TOKEN` и `POST_USER_KEY`.
+- Для СДЭК нужны `CDEK_ACCOUNT`, `CDEK_PASSWORD` и проверенный код города отправки `CDEK_FROM_CODE`. Для рабочего контура оставь `CDEK_TEST` пустым. Для Ozon предусмотрены `OZON_CLIENT_ID` и `OZON_CLIENT_SECRET`. Проверь доступ к тарифам и ПВЗ по своему договору. Накладные СДЭК и Ozon оформляются у перевозчика.
+- `YMAPS_KEY` — публичный ключ карт, ограниченный доменами сайта. Без него пункты показываются списком. `DADATA_TOKEN` нужен для дополнительных адресных подсказок.
+- Для уведомлений о заказах в Telegram заполни `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID`. Заказы сохраняются и без Telegram.
+
+### Применение изменений
+
+Сохрани файл в nano клавишами Ctrl+O, Enter, Ctrl+X. Выполни от root
 
 ```bash
+cd /opt/turti
+node --env-file=.env server/check-config.js
 systemctl restart turti
+systemctl is-active turti
+curl -fsS -o /dev/null -w '%{http_code}\n' https://turti.ru/api/catalog
 ```
+
+Проверка читает файл, проверяет доступ к ЮKassa при заполненных ключах и показывает, какие переменные доставки заполнены. Она не создаёт платежей. Ожидаемые ответы после перезапуска — `active` и `200`. Если служба не запускается, посмотри `journalctl -u turti -n 40 --no-pager`.
+
+Проведи тестовую покупку с самовывозом и проверь чек, возврат на сайт и отметку об оплате в админке. Повтори для отмены и заказа с доставкой. Затем замени тестовые ключи на рабочие, проверь уведомления рабочего магазина и повтори команды. Без ключей или без подтверждённой стоимости сайт принимает заявку без списания.
 
 ## 11. Диск 30 ГБ
 
@@ -174,9 +194,8 @@ df -h /
 
 ```bash
 cd /opt/turti
-git pull
-npm ci --omit=dev
-chown -R turti:turti /opt/turti
+runuser -u turti -- git pull --ff-only origin main
+runuser -u turti -- npm ci --omit=dev
 systemctl restart turti
 ```
 

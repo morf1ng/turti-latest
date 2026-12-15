@@ -1,0 +1,35 @@
+.pcard-art .pcard-photo, #product-sheet .pm-photo, .photo-size img { background: white; }
+.pm-gallery .photo-size { flex: 1; }
+#screen-cafes [hidden] { display: none; }
+#screen-cafes :is(#cafe-flavors, #cafe-order) { scroll-margin-top: 85px; }
+#screen-cafes .product-grid { grid-template-columns: repeat(auto-fit, minmax(min(158px, 46%), 1fr)); }
+.cafe-product {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.cafe-product img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.cafe-product h3 { font: 800 16px/1.3 Manrope, sans-serif; margin-bottom: auto; }
+.cafe-product strong { font-size: 14px; }
+.cafe-product button, .cafe-quantity button {
+  background: var(--green);
+  color: white;
+  border: 0;
+  border-radius: 999px;
+  min-height: 40px;
+  min-width: 40px;
+  font: 800 15px Manrope, sans-serif;
+  cursor: pointer;
+}
+.cafe-product button[aria-pressed="true"] { background: var(--cream); color: var(--green); }
+.cafe-line, .cafe-quantity { display: flex; gap: 10px; align-items: center; }
+.cafe-line { flex-wrap: wrap; justify-content: space-between; padding-block: 8px; border-top: 1px solid var(--line); }
+.cafe-quantity button { font-size: 20px; }
+@media (min-width: 800px) {
+  #top.hero { background: #100b07; }
+  #top #hero-video { inset: 0 0 0 auto; width: 55%; object-position: center; mask-image: linear-gradient(90deg, transparent, black 28%); }
+}
