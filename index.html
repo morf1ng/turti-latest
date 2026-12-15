@@ -965,12 +965,14 @@
     #checkout-sheet [hidden]{display:none!important}
     #checkout-sheet .co-step::before{display:none}
     #checkout-sheet .co-step{padding:16px 0 12px}
-    #checkout-sheet .co-way{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px}
+    #checkout-sheet .co-way{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+    #co-pays .co-way{cursor:default}
+    #co-pays .co-way:active{transform:none}
+    #co-pays small{font-size:13px;line-height:1.55;margin-top:5px}
     #checkout-sheet .co-way-p{font-size:13px}
     #checkout-sheet .co-guide{background:none;border:0;padding:0;margin:0 0 10px;color:var(--gray)}
     #checkout-sheet .co-progress{display:block;width:100%;height:5px;accent-color:var(--green);margin-top:8px}
     #checkout-sheet .co-step-title{outline:none}
-    #checkout-sheet .co-back-step{background:none;border:0;color:var(--green);font:800 14px 'Manrope',sans-serif;min-height:44px;padding:8px 0}
     .co-way-i{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#FFF1E8;font-size:17px}
     #checkout-sheet #co-ways .co-way{grid-template-columns:48px minmax(0,1fr);gap:8px 10px}
     #checkout-sheet #co-ways .co-way-i{width:48px;height:36px;grid-row:1 / 3;background:#fff;border:1px solid var(--line);border-radius:9px}
@@ -2745,7 +2747,6 @@
         '<h3 class="co-h">Оформление заказа</h3>' +
  '<div class="co-order-summary"><strong>' + lines.reduce(function (n, l) { return n + l.qty; }, 0) + ' ' + plural(lines.reduce(function (n, l) { return n + l.qty; }, 0), 'банка', 'банки', 'банок') + ' в одном заказе</strong>Товары: ' + money(goods) + '. Доставку рассчитаем после выбора города.</div>' +
         '<div class="co-guide"><span id="co-progress-text" role="status">Шаг 1 из 5</span><progress class="co-progress" id="co-progress" value="1" max="5" aria-label="Оформление заказа"></progress></div>' +
-        '<button type="button" class="co-back-step" id="co-prev" hidden>← Назад</button>' +
 
         '<div class="co-sum" id="co-sum"></div>' +
 
@@ -2828,16 +2829,20 @@
       var $ways = $("#co-ways"), $pays = $("#co-pays"), $go = $("#co-go"), $note = $("#co-note");
 
       function stageOrder() { return st.method === "pickup" ? ["city","del","pay","who"] : ["city","del","where","pay","who"]; }
+      function updateProgress(stage) {
+        var order = stageOrder(), position = order.indexOf(stage) + 1;
+        $("#step-" + stage + " .co-num").textContent = position;
+        $("#co-progress-text").textContent = "Шаг " + position + " из " + order.length;
+        $("#co-progress").max = order.length;
+        $("#co-progress").value = position;
+      }
       function showStage(stage) {
         activeStage = stage;
         ["city","del","where","pay","who"].forEach(function (id) {
           $("#step-" + id).hidden = id !== stage;
         });
-        var order = stageOrder(), position = order.indexOf(stage) + 1;
-        $("#co-progress-text").textContent = "Шаг " + position + " из " + order.length;
-        $("#co-progress").max = order.length;
-        $("#co-progress").value = position;
-        $("#co-prev").hidden = stage === "city";
+        updateProgress(stage);
+        $("#checkout-sheet .co-order-summary").hidden = stage !== "city";
         $("#co-sum").hidden = stage !== "who" && stage !== "pay";
         $go.hidden = stage !== "who";
         $note.textContent = "";
@@ -2857,7 +2862,6 @@
         showStage(prev);
  return true;
  };
- $("#co-prev").addEventListener("click", backSheet);
       $("#order-form").addEventListener("keydown", function (e) {
  if (e.key !== "Enter" || e.isComposing || e.target.tagName !== "INPUT" || activeStage === "who") return;
         e.preventDefault();
@@ -3179,6 +3183,7 @@
  $("#step-who").hidden = true;
         drawWays();
         sum();
+        updateProgress("del");
         $("#co-del-next").disabled = false;
         $("#co-del-next").textContent = st.method === "pickup" ? "Дальше: условия оплаты" : "Дальше: выбрать место получения";
       });
